@@ -3,8 +3,8 @@ import { LoginPage } from '../pages/login_page';
 import { HomePage } from '../pages/home_page';
 import { KathflixApi, ADMIN } from '../api_helper/kathflix_api';
 
-const SENHA_USUARIO = 'senha123';
-const CENARIOS_COM_USUARIO = ['Login com sucesso']
+const SENHA_USUARIO_TESTE = 'senha123';
+const CENARIOS_COM_USUARIO = ['Login com sucesso', 'acessar perfil'];
 
 let loginPage: LoginPage;
 let homePage: HomePage;
@@ -24,16 +24,35 @@ test.beforeEach(async ({page}, testInfo)=>{
 
     if(precisaDeUsuario(testInfo)){
         prefixo = `autologin-${Date.now()}-${testInfo.workerIndex}-`
-        createUser = await api.createUser(prefixo, SENHA_USUARIO)
+        createUser = await api.createUser(prefixo, SENHA_USUARIO_TESTE)
     }
 
     await loginPage.acessarSite()
 })
 
+test.afterEach(async({page}, testInfo)=>{
+    if(precisaDeUsuario(testInfo)){
+        await api.limparPorPrefixo(prefixo)
+    }
+})
+
 test('Login com sucesso', async({page})=>{
     //ACT
-    await loginPage.login(createUser, SENHA_USUARIO)
+    await loginPage.login(createUser, SENHA_USUARIO_TESTE)
     //ASSERT
     await expect(page).toHaveURL(/home.html/)
     await expect(homePage.username).toHaveText('Usuario automacao')
+})
+
+test('login com senha invalida', async({page})=>{
+    await loginPage.login(ADMIN.email, 'senhaerrada')
+    await expect(loginPage.error).toHaveText('E-mail ou senha inválidos')
+})
+
+test('acessar perfil', async({page})=>{
+    await loginPage.login(createUser, SENHA_USUARIO_TESTE)
+    await expect(page).toHaveURL(/home.html/) 
+    await expect(homePage.profile).toBeVisible()
+    await homePage.acessarPerfil()
+    await expect(page).toHaveURL(/profile.html/) 
 })
